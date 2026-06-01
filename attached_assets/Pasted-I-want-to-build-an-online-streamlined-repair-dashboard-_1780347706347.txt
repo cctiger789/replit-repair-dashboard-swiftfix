@@ -1,0 +1,297 @@
+I want to build an online, streamlined repair‑dashboard service where customers can send in their phones or devices for screen replacement, battery replacement, or general repair — without ever having to visit a repair shop in person. This service is designed specifically for people who prefer minimal interaction, predictable pricing, and fast turnaround. They pay upfront, ship their device, and track the entire repair process through a clean, automated dashboard.
+
+The business focuses on a limited, curated list of devices (iPhones + select Samsung models) to keep parts sourcing consistent, repair times fast, and pricing accurate.
+
+How the Customer Experience Works
+1. Customer Visits the Website
+The homepage leads them directly into a simple, guided workflow:
+
+Step 1 — Select Device
+A dropdown menu lists:
+
+All supported iPhones (from original to iPhone 17 series)
+
+Samsung Galaxy S (S7 → S25)
+
+Samsung Galaxy Note (Note 8 → Note 20 Ultra)
+
+Samsung Galaxy A (A10 → A73 + major 5G variants)
+
+Step 2 — Select Repair Type
+Examples:
+
+Screen replacement
+
+Battery replacement
+
+Back glass replacement
+
+Charging port repair
+
+Camera lens repair
+
+Diagnostic service
+
+“Other issue” (with text box)
+
+Step 3 — Select Part Tier (if applicable)
+Parts are sourced from Mobilesentrix and Injured Gadgets.
+The dashboard will show:
+
+OEM‑grade (if available)
+
+Premium aftermarket
+
+Standard aftermarket
+
+Pricing is automatically calculated using:
+
+Supplier cost averages
+
+Your repair labor margin
+
+Return shipping cost (based on customer’s chosen speed)
+
+Step 4 — Shipping Instructions
+The customer chooses:
+
+Overnight
+
+2‑Day
+
+(Return only) Ground
+
+Important:
+Shipping is handled by the customer using their preferred carrier. You provide recommended carriers and instructions, but you do not assume liability until the device is physically in your possession.
+
+The site generates:
+
+A packing checklist
+
+A printable “Device Intake Sheet” with their order number
+
+Instructions for safe packaging
+
+2. Device Arrives at Your Location
+Once you receive the device:
+
+You update the internal dashboard, which automatically updates the customer’s tracking panel:
+Repair Status Timeline
+
+Received
+
+In Queue
+
+In Repair
+
+Quality Check
+
+Completed
+
+Shipped Back
+
+When you ship the device back, you enter the tracking number and the dashboard updates again.
+
+3. Turnaround Time
+From the moment you receive the device:
+
+All repairs are completed and shipped within 24–48 hours.
+
+This is a core selling point and should be highlighted across the site.
+
+4. Communication Options
+Customers can choose:
+
+Text‑only support (fastest, least interaction)
+
+Phone call support (via a dedicated line)
+
+This respects the target audience: people who want minimal conversation but still want a real human available if needed.
+
+5. Payment
+All repairs are paid upfront during checkout.
+
+Pricing includes:
+
+Part cost
+
+Labor
+
+Return shipping (based on their chosen speed)
+
+Optional add‑ons (tempered glass, cleaning, diagnostics, etc.)
+
+Supported Devices (Clean, Professional Menu)
+Apple iPhones
+Full list from:
+
+Original iPhone
+
+iPhone 3G → 3GS
+
+iPhone 4 → 4s
+
+iPhone 5 → 5s + 5c
+
+iPhone 6 → 6s Plus
+
+iPhone SE (1st, 2nd, 3rd gen)
+
+iPhone 7 → 7 Plus
+
+iPhone 8 → 8 Plus
+
+iPhone X, XR, XS, XS Max
+
+iPhone 11 → 11 Pro Max
+
+iPhone 12 mini → 12 Pro Max
+
+iPhone 13 mini → 13 Pro Max
+
+iPhone 14 → 14 Pro Max
+
+iPhone 15 → 15 Pro Max
+
+iPhone 16e → 16 Pro Max
+
+iPhone 17, 17e, 17 Pro, 17 Pro Max
+
+iPhone Air
+
+Samsung Galaxy S Series (S7 → S25 Ultra)
+S7 / S7 Edge
+
+S8 / S8+
+
+S9 / S9+
+
+S10e / S10 / S10+
+
+S20 / S20+ / S20 Ultra
+
+S21 / S21+ / S21 Ultra
+
+S22 / S22+ / S22 Ultra
+
+S23 / S23+ / S23 Ultra
+
+S24 / S24+ / S24 Ultra
+
+S25 / S25+ / S25 Ultra
+
+Samsung Galaxy Note Series
+Note 8
+
+Note 9
+
+Note 10 / Note 10+
+
+Note 20 / Note 20 Ultra
+
+Samsung Galaxy A Series (Practical Repair List)
+A02 → A06
+
+A10 / A10e / A10s
+
+A11
+
+A12
+
+A13
+
+A14 / A14 5G
+
+A15 / A15 5G
+
+A20 / A20e / A20s
+
+A21 / A21s
+
+A22 / A22 5G
+
+A23 / A23 5G
+
+A24
+
+A25
+
+A26
+
+A30 / A30s
+
+A31
+
+A32 / A32 5G
+
+A33 5G
+
+A34
+
+A35
+
+A36
+
+A40
+
+A41
+
+A42 5G
+
+A50 / A50s
+
+A51 / A51 5G
+
+A52 / A52 5G / A52s
+
+A53 5G
+
+A54 5G
+
+A55
+
+A56
+
+A70
+
+A71 / A71 5G
+
+A72
+
+A73
+
+Pricing Strategy
+You will use Mobilesentrix and Injured Gadgets as your primary suppliers.
+
+Your pricing formula should be:
+
+Repair Price = (Average Part Cost) + (Labor Margin) + (Return Shipping) + (Optional Add‑Ons)
+
+Where:
+
+Labor margin is typically $40–$120 depending on device and difficulty.
+
+Premium devices (iPhone Pro Max, Samsung Ultra) get higher margins.
+
+Budget A‑series devices get lower margins to stay competitive.
+
+You can also offer:
+
+Bundle discounts (screen + battery)
+
+“Express repair” surcharge
+
+Tempered glass add‑on
+
+Cleaning service
+
+Why This Business Works
+You’re targeting a real niche: people who hate in‑person repair shops.
+
+You offer predictable pricing, fast turnaround, and minimal conversation.
+
+The dashboard gives a professional, Amazon‑style tracking experience.
+
+Limiting devices keeps your workflow efficient and profitable.
+
+Using major suppliers ensures consistent part quality and availability.

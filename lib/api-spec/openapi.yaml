@@ -3,20 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Repair dashboard API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: catalog
+    description: Devices and repair types
+  - name: orders
+    description: Order management
+  - name: admin
+    description: Admin operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +30,512 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /devices:
+    get:
+      operationId: listDevices
+      tags: [catalog]
+      summary: List all supported devices
+      responses:
+        "200":
+          description: List of supported devices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+
+  /repair-types:
+    get:
+      operationId: listRepairTypes
+      tags: [catalog]
+      summary: List all repair types
+      responses:
+        "200":
+          description: List of repair types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RepairType"
+
+  /pricing:
+    get:
+      operationId: getPricing
+      tags: [catalog]
+      summary: Get pricing estimate for a repair
+      parameters:
+        - name: deviceId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: repairTypeId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: partTier
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/PartTier"
+        - name: shippingSpeed
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/ShippingSpeed"
+      responses:
+        "200":
+          description: Pricing breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PricingEstimate"
+        "404":
+          description: Device or repair type not found
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [admin]
+      summary: List all orders (admin)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create a new repair order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          description: Validation error
+
+  /orders/stats:
+    get:
+      operationId: getOrderStats
+      tags: [admin]
+      summary: Get pipeline stats for admin dashboard
+      responses:
+        "200":
+          description: Order pipeline statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStats"
+
+  /orders/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [admin]
+      summary: Get recent activity feed across all orders
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent activity events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+  /orders/track/{orderNumber}:
+    get:
+      operationId: trackOrder
+      tags: [orders]
+      summary: Track an order by order number (customer-facing)
+      parameters:
+        - name: orderNumber
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order with full timeline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderWithTimeline"
+        "404":
+          description: Order not found
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [admin]
+      summary: Get order by ID (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order with full timeline
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderWithTimeline"
+        "404":
+          description: Order not found
+
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [admin]
+      summary: Update order status (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Order not found
+
+  /orders/{id}/tracking:
+    patch:
+      operationId: updateOrderTracking
+      tags: [admin]
+      summary: Set return tracking number (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackingUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Order not found
+
+  /orders/{id}/timeline:
+    get:
+      operationId: getOrderTimeline
+      tags: [orders]
+      summary: Get full status timeline for an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Timeline events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimelineEvent"
+        "404":
+          description: Order not found
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    PartTier:
+      type: string
+      enum: [oem, premium, standard]
+
+    ShippingSpeed:
+      type: string
+      enum: [overnight, two_day, ground]
+
+    OrderStatus:
+      type: string
+      enum: [pending, received, in_queue, in_repair, quality_check, completed, shipped]
+
+    DeviceBrand:
+      type: string
+      enum: [apple, samsung]
+
+    DeviceSeries:
+      type: string
+      enum: [iphone, galaxy_s, galaxy_note, galaxy_a]
+
+    Device:
+      type: object
+      required: [id, brand, series, model, displayName]
+      properties:
+        id:
+          type: integer
+        brand:
+          $ref: "#/components/schemas/DeviceBrand"
+        series:
+          $ref: "#/components/schemas/DeviceSeries"
+        model:
+          type: string
+        displayName:
+          type: string
+        isPremium:
+          type: boolean
+
+    RepairType:
+      type: object
+      required: [id, name, description, baseLabor]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        baseLabor:
+          type: number
+        requiresPartTier:
+          type: boolean
+
+    PricingEstimate:
+      type: object
+      required: [partCost, labor, shippingCost, total, breakdown]
+      properties:
+        partCost:
+          type: number
+        labor:
+          type: number
+        shippingCost:
+          type: number
+        addOnCost:
+          type: number
+        total:
+          type: number
+        breakdown:
+          type: string
+
+    Order:
+      type: object
+      required: [id, orderNumber, customerName, customerEmail, deviceId, deviceDisplayName, repairTypeId, repairTypeName, partTier, shippingSpeed, status, totalPrice, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: ["string", "null"]
+        contactPreference:
+          type: string
+          enum: [text, phone]
+        deviceId:
+          type: integer
+        deviceDisplayName:
+          type: string
+        repairTypeId:
+          type: integer
+        repairTypeName:
+          type: string
+        partTier:
+          $ref: "#/components/schemas/PartTier"
+        shippingSpeed:
+          $ref: "#/components/schemas/ShippingSpeed"
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        partCost:
+          type: number
+        laborCost:
+          type: number
+        shippingCost:
+          type: number
+        totalPrice:
+          type: number
+        issueDescription:
+          type: ["string", "null"]
+        returnTrackingNumber:
+          type: ["string", "null"]
+        estimatedCompletion:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    OrderInput:
+      type: object
+      required: [customerName, customerEmail, deviceId, repairTypeId, partTier, shippingSpeed, contactPreference]
+      properties:
+        customerName:
+          type: string
+          minLength: 1
+        customerEmail:
+          type: string
+          format: email
+        customerPhone:
+          type: string
+        contactPreference:
+          type: string
+          enum: [text, phone]
+        deviceId:
+          type: integer
+        repairTypeId:
+          type: integer
+        partTier:
+          $ref: "#/components/schemas/PartTier"
+        shippingSpeed:
+          $ref: "#/components/schemas/ShippingSpeed"
+        issueDescription:
+          type: string
+
+    StatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        note:
+          type: string
+
+    TrackingUpdate:
+      type: object
+      required: [returnTrackingNumber]
+      properties:
+        returnTrackingNumber:
+          type: string
+          minLength: 1
+
+    TimelineEvent:
+      type: object
+      required: [id, orderId, status, timestamp]
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: integer
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        note:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+
+    OrderWithTimeline:
+      type: object
+      required: [order, timeline]
+      properties:
+        order:
+          $ref: "#/components/schemas/Order"
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEvent"
+
+    OrderStats:
+      type: object
+      required: [total, byStatus, totalRevenue, avgTurnaroundHours, activeRepairs]
+      properties:
+        total:
+          type: integer
+        byStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        totalRevenue:
+          type: number
+        avgTurnaroundHours:
+          type: ["number", "null"]
+        activeRepairs:
+          type: integer
+        completedToday:
+          type: integer
+
+    ActivityEvent:
+      type: object
+      required: [id, orderId, orderNumber, customerName, deviceDisplayName, status, timestamp]
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: integer
+        orderNumber:
+          type: string
+        customerName:
+          type: string
+        deviceDisplayName:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        note:
+          type: ["string", "null"]
+        timestamp:
+          type: string
