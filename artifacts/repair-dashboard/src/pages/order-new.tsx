@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Clock, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -28,10 +28,22 @@ const PART_TIER_OPTIONS = [
 ] as const;
 
 const SHIPPING_OPTIONS = [
-  { value: "overnight", label: "Overnight", desc: "Fastest return shipping" },
-  { value: "two_day", label: "2-Day", desc: "Standard fast return" },
-  { value: "ground", label: "Ground (Return Only)", desc: "Economical return shipping" },
+  { value: "overnight", label: "Overnight", desc: "Fastest return shipping", returnDays: 1 },
+  { value: "two_day", label: "2-Day", desc: "Standard fast return", returnDays: 2 },
+  { value: "ground", label: "Ground (Return Only)", desc: "Economical return shipping", returnDays: 5 },
 ] as const;
+
+function getEstimatedDate(shippingReturnDays: number): string {
+  const est = new Date();
+  const totalDays = 2 + 2 + shippingReturnDays; // 2 in-transit + 2 repair + return
+  let added = 0;
+  while (added < totalDays) {
+    est.setDate(est.getDate() + 1);
+    const dow = est.getDay();
+    if (dow !== 0 && dow !== 6) added++;
+  }
+  return est.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
 
 const contactSchema = z.object({
   customerName: z.string().min(2, "Name is required"),
@@ -293,7 +305,13 @@ export default function OrderNew() {
                     }`}
                     data-testid={`option-shipping-${opt.value}`}
                   >
-                    <div className="font-medium text-sm">{opt.label}</div>
+                    <div className="flex items-center justify-between">
+                      <div className="font-medium text-sm">{opt.label}</div>
+                      <div className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        Back by {getEstimatedDate(opt.returnDays)}
+                      </div>
+                    </div>
                     <div className="text-xs text-muted-foreground mt-0.5">{opt.desc}</div>
                   </button>
                 ))}
@@ -321,6 +339,10 @@ export default function OrderNew() {
                   <div className="border-t border-border pt-2 flex justify-between font-bold text-base">
                     <span>Total</span>
                     <span data-testid="text-total-price">${pricing.total.toFixed(2)}</span>
+                  </div>
+                  <div className="pt-1 flex items-center gap-1.5 text-xs text-muted-foreground border-t border-border">
+                    <Award className="h-3 w-3 text-green-500" />
+                    <span>90-day warranty included · No fix, no fee guarantee</span>
                   </div>
                 </div>
               ) : (

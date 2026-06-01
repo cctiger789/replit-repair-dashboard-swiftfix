@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
-import { ArrowLeft, CheckCircle, Circle, Clock, Loader2, Package, Search, Truck } from "lucide-react";
+import { ArrowLeft, CheckCircle, Circle, Clock, Loader2, Package, Search, Truck, Printer, Award, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { useTrackOrder, getTrackOrderQueryKey } from "@workspace/api-client-react";
 
 const STATUS_STEPS = [
@@ -16,6 +15,27 @@ const STATUS_STEPS = [
 ] as const;
 
 const STATUS_ORDER = ["pending", "received", "in_queue", "in_repair", "quality_check", "completed", "shipped"];
+
+// Estimated return date calculator
+function getEstimatedReturnDate(createdAt: string, shippingSpeed: string): string {
+  const created = new Date(createdAt);
+  // Transit in: ~2-3 business days
+  // Repair: 24-48h
+  // Return transit: overnight=1, two_day=2, ground=5 days
+  const transitIn = 2; // days
+  const repairDays = 2;
+  const returnDays = shippingSpeed === "overnight" ? 1 : shippingSpeed === "two_day" ? 2 : 5;
+  const total = transitIn + repairDays + returnDays;
+
+  const est = new Date(created);
+  let added = 0;
+  while (added < total) {
+    est.setDate(est.getDate() + 1);
+    const dow = est.getDay();
+    if (dow !== 0 && dow !== 6) added++;
+  }
+  return est.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -40,6 +60,66 @@ function StatusBadge({ status }: { status: string }) {
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${colors[status] ?? "bg-muted text-muted-foreground"}`} data-testid="status-badge">
       {labels[status] ?? status}
     </span>
+  );
+}
+
+// Printable shipping label modal
+function ShippingLabelModal({ order, onClose }: { order: { orderNumber: string; customerName: string; customerEmail: string }; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className="bg-background border border-border rounded-xl p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="font-bold text-base">Prepaid Shipping Label</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl leading-none">×</button>
+        </div>
+
+        {/* Printable label area */}
+        <div className="border-2 border-dashed border-border rounded-lg p-5 mb-5 font-mono text-xs">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <div className="text-base font-black mb-0.5">USPS PRIORITY MAIL</div>
+              <div className="text-muted-foreground">Prepaid · No postage needed</div>
+            </div>
+            <div className="text-right">
+              <div className="font-bold">{order.orderNumber}</div>
+              <div className="text-muted-foreground">Reference</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <div className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">From</div>
+              <div className="font-semibold">{order.customerName}</div>
+              <div className="text-muted-foreground">{order.customerEmail}</div>
+            </div>
+            <div>
+              <div className="text-muted-foreground mb-1 text-xs uppercase tracking-wide">To</div>
+              <div className="font-bold">SwiftFix Repairs</div>
+              <div className="text-muted-foreground">1234 Repair Ave, Suite 100</div>
+              <div className="text-muted-foreground">Austin, TX 78701</div>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-border text-center">
+            <div className="flex justify-center gap-0.5 mb-1">
+              {Array.from({ length: 32 }).map((_, i) => (
+                <div key={i} className={`h-8 w-px ${i % 3 === 0 ? "bg-foreground" : "bg-foreground/40"}`} />
+              ))}
+            </div>
+            <div className="text-muted-foreground tracking-widest">9400111899 2234 5678 9012</div>
+          </div>
+        </div>
+
+        <div className="space-y-3 text-sm text-muted-foreground mb-5">
+          <p className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Include a note with your order number inside the box</p>
+          <p className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Wrap device in bubble wrap or foam padding</p>
+          <p className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Disable Find My iPhone / Find My Device before shipping</p>
+          <p className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Drop off at any USPS location — no appointment needed</p>
+        </div>
+
+        <Button className="w-full" onClick={() => window.print()}>
+          <Printer className="h-4 w-4 mr-2" /> Print This Label
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -88,6 +168,7 @@ function LookupForm({ onSearch }: { onSearch: (n: string) => void }) {
 }
 
 function TrackingView({ orderNumber }: { orderNumber: string }) {
+  const [showLabel, setShowLabel] = useState(false);
   const { data, isLoading, isError } = useTrackOrder(orderNumber, {
     query: { queryKey: getTrackOrderQueryKey(orderNumber) },
   });
@@ -127,13 +208,14 @@ function TrackingView({ orderNumber }: { orderNumber: string }) {
 
   const { order, timeline } = data;
   const currentIdx = STATUS_ORDER.indexOf(order.status);
+  const isCompleted = ["completed", "shipped"].includes(order.status);
+  const estimatedReturn = order.status !== "shipped" ? getEstimatedReturnDate(order.createdAt, order.shippingSpeed) : null;
 
   const tierLabels: Record<string, string> = {
     oem: "OEM Grade",
     premium: "Premium Aftermarket",
     standard: "Standard Aftermarket",
   };
-
   const shippingLabels: Record<string, string> = {
     overnight: "Overnight",
     two_day: "2-Day",
@@ -142,7 +224,14 @@ function TrackingView({ orderNumber }: { orderNumber: string }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <nav className="border-b border-border bg-background/95 backdrop-blur sticky top-0 z-50">
+      {showLabel && (
+        <ShippingLabelModal
+          order={{ orderNumber: order.orderNumber, customerName: order.customerName, customerEmail: order.customerEmail }}
+          onClose={() => setShowLabel(false)}
+        />
+      )}
+
+      <nav className="border-b border-border bg-background/95 backdrop-blur sticky top-0 z-40">
         <div className="max-w-2xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/track/lookup">
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
@@ -154,10 +243,70 @@ function TrackingView({ orderNumber }: { orderNumber: string }) {
         </div>
       </nav>
 
-      <div className="max-w-2xl mx-auto px-6 py-10 space-y-8">
+      <div className="max-w-2xl mx-auto px-6 py-10 space-y-6">
+
+        {/* Pending: prepaid label CTA */}
+        {order.status === "pending" && (
+          <div className="border border-primary/30 bg-primary/5 rounded-lg p-5">
+            <div className="flex items-start gap-4">
+              <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                <Truck className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold mb-1">Your prepaid shipping label is ready</h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  Print it and drop your device at any USPS location. No postage needed — it's on us.
+                </p>
+                <div className="flex items-center gap-3">
+                  <Button size="sm" onClick={() => setShowLabel(true)} data-testid="button-print-label">
+                    <Printer className="h-3.5 w-3.5 mr-1.5" /> Print Shipping Label
+                  </Button>
+                  <span className="text-xs text-muted-foreground">USPS Priority Mail · Prepaid</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Estimated return date */}
+        {estimatedReturn && order.status !== "pending" && (
+          <div className="border border-border rounded-lg p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Clock className="h-5 w-5 text-primary" />
+              <div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wide font-medium">Estimated Return</div>
+                <div className="font-semibold text-sm">{estimatedReturn}</div>
+              </div>
+            </div>
+            <span className="text-xs text-muted-foreground">Based on {shippingLabels[order.shippingSpeed] ?? order.shippingSpeed} return</span>
+          </div>
+        )}
+
+        {/* Return tracking */}
+        {order.returnTrackingNumber && (
+          <div className="border border-border rounded-lg p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Truck className="h-4 w-4 text-primary" />
+              <span className="font-semibold text-sm">Return Tracking</span>
+            </div>
+            <p className="text-xs text-muted-foreground mb-2">Your device is on its way back to you.</p>
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-sm font-medium" data-testid="text-tracking-number">{order.returnTrackingNumber}</span>
+              <a
+                href={`https://tools.usps.com/go/TrackConfirmAction?qtc_tLabels1=${order.returnTrackingNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-primary flex items-center gap-1 hover:underline"
+              >
+                Track on USPS <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+        )}
+
         {/* Status timeline */}
         <div className="border border-border rounded-lg p-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-6">Repair Progress</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-6">Repair Progress</h2>
           <div className="space-y-0">
             {STATUS_STEPS.map((s, i) => {
               const stepIdx = STATUS_ORDER.indexOf(s.key);
@@ -195,21 +344,26 @@ function TrackingView({ orderNumber }: { orderNumber: string }) {
           </div>
         </div>
 
-        {/* Return tracking */}
-        {order.returnTrackingNumber && (
-          <div className="border border-primary/30 bg-primary/5 rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-1">
-              <Truck className="h-4 w-4 text-primary" />
-              <span className="font-semibold text-sm">Return Tracking</span>
+        {/* Warranty notice for completed */}
+        {isCompleted && (
+          <div className="border border-green-200 bg-green-50 rounded-lg p-4 flex items-start gap-3">
+            <Award className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <div className="font-semibold text-green-800 text-sm">90-Day Warranty Active</div>
+              <p className="text-xs text-green-700 mt-0.5">
+                Your repair is covered until {(() => {
+                  const d = new Date();
+                  d.setDate(d.getDate() + 90);
+                  return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+                })()} . If the same issue returns, we'll fix it free.
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground">Your device is on its way back.</p>
-            <p className="font-mono text-sm mt-2 font-medium" data-testid="text-tracking-number">{order.returnTrackingNumber}</p>
           </div>
         )}
 
         {/* Order details */}
         <div className="border border-border rounded-lg p-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-4">Order Details</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-4">Order Details</h2>
           <dl className="space-y-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Device</dt>
@@ -234,18 +388,19 @@ function TrackingView({ orderNumber }: { orderNumber: string }) {
           </dl>
         </div>
 
-        {/* Packing info if pending */}
+        {/* Packing checklist — only for pending orders */}
         {order.status === "pending" && (
-          <div className="border border-border rounded-lg p-6 bg-secondary/30">
-            <h2 className="font-semibold mb-3">Next: Ship your device</h2>
+          <div className="border border-border rounded-lg p-5 bg-secondary/30">
+            <h3 className="font-semibold text-sm mb-3">Before you ship: checklist</h3>
             <ul className="text-sm text-muted-foreground space-y-2">
-              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Remove all personal data and disable Find My</li>
-              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Wrap device in bubble wrap, place in a padded box</li>
-              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Include your order number ({order.orderNumber}) on a note inside</li>
-              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Ship via USPS, UPS, or FedEx — we recommend using a tracked service</li>
+              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Back up all data (photos, contacts, apps)</li>
+              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Disable Find My iPhone / Find My Device</li>
+              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Remove SIM card and any case or screen protector</li>
+              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Include order number <strong>{order.orderNumber}</strong> on a note inside the box</li>
+              <li className="flex gap-2"><CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" /> Wrap in bubble wrap — we recommend a small shipping box</li>
             </ul>
             <p className="text-xs text-muted-foreground mt-4">
-              We are not liable for devices in transit. Insurance is recommended for premium devices.
+              Not liable for devices in transit. Consider carrier insurance for premium devices (&gt;$500 value).
             </p>
           </div>
         )}
