@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: swiftfix
+          POSTGRES_PASSWORD: swiftfix
+          POSTGRES_DB: swiftfix
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run typecheck
+
+      - run: pnpm test
+
+      - run: pnpm security-audit
+
+      - run: pnpm --filter @workspace/api-server run build
+
+      - run: pnpm --filter @workspace/repair-dashboard run build
+        env:
+          PORT: "25110"
+          BASE_PATH: "/"
+
+      - name: API smoke test
+        env:
+          DATABASE_URL: postgresql://swiftfix:swiftfix@localhost:5432/swiftfix
+          PORT: "8080"
+          ADMIN_TOKEN: swiftfix-admin-dev
+        run: |
+          pnpm db:push
+          pnpm db:seed
+          pnpm --filter @workspace/api-server run start &
+          sleep 5
+          curl -sf http://localhost:8080/api/healthz
+          curl -sf http://localhost:8080/api/subscriptions/plans
+          curl -sf -H "Authorization: Bearer swiftfix-admin-dev" http://localhost:8080/api/observability/slo
+          curl -sf http://localhost:8080/api/ml/classify -H "Content-Type: application/json" -d '{"description":"cracked screen"}'
+          curl -sf http://localhost:8080/api/tenants/current -H "x-tenant-slug: swiftfix"
+
+      - name: Install Playwright
+        run: pnpm install --frozen-lockfile && pnpm --filter @workspace/e2e exec playwright install chromium --with-deps
+
+      - name: E2E API tests
+        env:
+          E2E_API_URL: http://localhost:8080
+        run: pnpm --filter @workspace/e2e exec playwright test payments.spec.ts
+
+      - name: Docker build smoke (Phase 5)
+        run: |
+          docker build -f Dockerfile.api -t swiftfix-api:ci .
+          docker build -f Dockerfile.web -t swiftfix-web:ci .
+        # Note: requires docker available in runner; falls back gracefully in some envs

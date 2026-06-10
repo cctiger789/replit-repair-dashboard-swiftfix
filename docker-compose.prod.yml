@@ -1,0 +1,63 @@
+# Production compose for SwiftFix (Phase 5)
+# Usage: docker compose -f docker-compose.prod.yml up --build
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-swiftfix}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-swiftfix}
+      POSTGRES_DB: ${POSTGRES_DB:-swiftfix}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-swiftfix}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DATABASE_URL: postgresql://${POSTGRES_USER:-swiftfix}:${POSTGRES_PASSWORD:-swiftfix}@postgres:5432/${POSTGRES_DB:-swiftfix}
+      REDIS_URL: redis://redis:6379
+      # Add: STRIPE_*, AI_API_KEY, JWT_SECRET, ENABLE_*, OTEL_*, ADMIN_TOKEN etc. via .env or platform secrets
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    ports:
+      - "25110:80"
+    depends_on:
+      - api
+    # In real: put behind CDN / edge, api separate service
+
+volumes:
+  pg_data:
+  redis_data:

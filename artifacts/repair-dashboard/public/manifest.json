@@ -1,0 +1,17 @@
+{
+  "name": "SwiftFix Repairs",
+  "short_name": "SwiftFix",
+  "description": "Mail-in smartphone repair — track orders offline",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
